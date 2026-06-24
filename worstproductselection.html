@@ -1,0 +1,649 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Worst Product Selection | CleanVal Pro – Sterile Insight</title>
+<meta name="description" content="GMP cleaning validation tool for worst-case product selection using toxicological (PDE/ADE/HBEL) approach. Calculates MACO, swab limits, and rinse limits.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface2: #f0f2f5;
+  --border: #dde1e8;
+  --border2: #c8cdd8;
+  --text: #1a1d23;
+  --text2: #555c6e;
+  --text3: #8b93a6;
+  --accent: #1a56db;
+  --accent-bg: #e8effc;
+  --accent-text: #1a3a8f;
+  --danger: #c0392b;
+  --danger-bg: #fdecea;
+  --danger-text: #7b1d14;
+  --warn: #b45309;
+  --warn-bg: #fef3c7;
+  --warn-text: #78350f;
+  --success: #0f6e56;
+  --success-bg: #e1f5ee;
+  --success-text: #08402f;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow: 0 1px 3px rgba(0,0,0,.07), 0 4px 12px rgba(0,0,0,.04);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.6; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.site-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 58px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; color: var(--text); text-decoration: none; }
+.logo-badge { background: var(--accent); color: #fff; padding: 3px 8px; border-radius: 5px; font-size: 11px; font-weight: 600; letter-spacing: .04em; }
+.header-nav { display: flex; align-items: center; gap: 20px; font-size: 13px; color: var(--text2); }
+.header-nav a { color: var(--text2); }
+.header-nav a:hover { color: var(--accent); text-decoration: none; }
+
+.page { max-width: 1060px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+.page-hero { margin-bottom: 1.75rem; }
+.page-hero h1 { font-size: 22px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.page-hero p { font-size: 13px; color: var(--text2); max-width: 620px; }
+.reg-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.reg-pill { font-size: 11px; background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 2px 10px; color: var(--text3); }
+
+.tabs { display: flex; gap: 4px; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0; }
+.tab-btn {
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  border: none;
+  background: transparent;
+  color: var(--text3);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color .15s, border-color .15s;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.25rem; box-shadow: var(--shadow); }
+.card-title { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 1rem; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+.field label { display: block; font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 5px; }
+.field input, .field select {
+  width: 100%;
+  padding: 8px 11px;
+  font-size: 13px;
+  font-family: inherit;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  transition: border-color .15s, box-shadow .15s;
+}
+.field input:focus, .field select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(26,86,219,.12);
+}
+
+.prod-header, .prod-row {
+  display: grid;
+  grid-template-columns: 1.8fr 1fr 1fr 1fr 1fr 36px;
+  gap: 10px;
+  align-items: center;
+}
+.prod-header { padding: 0 0 8px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.prod-header span { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; }
+.prod-row { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.prod-row:last-child { border-bottom: none; }
+.prod-row input {
+  width: 100%; padding: 7px 9px; font-size: 13px; font-family: inherit;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface2); color: var(--text);
+}
+.prod-row input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(26,86,219,.12); background: #fff; }
+.btn-remove {
+  width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border);
+  background: transparent; color: var(--text3); cursor: pointer; font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .15s, color .15s;
+}
+.btn-remove:hover { background: var(--danger-bg); color: var(--danger); border-color: #f5c6c3; }
+
+.btn-add {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; font-size: 13px; font-weight: 500;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface2); color: var(--text2); cursor: pointer;
+  transition: background .15s, border-color .15s;
+  margin-top: 14px;
+}
+.btn-add:hover { background: var(--border); color: var(--text); }
+.btn-calc {
+  width: 100%; padding: 11px; font-size: 14px; font-weight: 600;
+  border: none; border-radius: var(--radius); cursor: pointer;
+  background: var(--accent); color: #fff;
+  transition: opacity .15s, transform .1s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-calc:hover { opacity: .88; }
+.btn-calc:active { transform: scale(.99); }
+
+.note { background: var(--accent-bg); border: 1px solid #c3d5f8; border-radius: var(--radius); padding: 10px 14px; font-size: 12px; color: var(--accent-text); margin-top: 12px; line-height: 1.6; }
+.tip { font-size: 12px; color: var(--text3); font-style: italic; margin-top: 8px; line-height: 1.5; }
+
+.worst-banner {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border: 1px solid #f6d860;
+  border-radius: var(--radius-lg);
+  padding: 1.1rem 1.5rem;
+  margin-bottom: 1.25rem;
+  display: flex; align-items: center; gap: 14px;
+}
+.worst-icon { font-size: 26px; }
+.worst-info { flex: 1; }
+.worst-info h3 { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+.worst-info p { font-size: 12px; color: var(--text2); }
+.worst-score-badge {
+  background: var(--danger-bg); color: var(--danger);
+  border: 1px solid #f5c6c3; border-radius: 20px;
+  padding: 5px 14px; font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+
+.rank-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rank-table th {
+  font-size: 11px; font-weight: 600; color: var(--text3);
+  text-transform: uppercase; letter-spacing: .06em;
+  padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left;
+}
+.rank-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.rank-table tr:last-child td { border-bottom: none; }
+.rank-table tr.worst td { background: #fffbeb; }
+
+.rank-badge {
+  width: 24px; height: 24px; border-radius: 50%; font-size: 11px; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.r1 { background: var(--danger-bg); color: var(--danger); }
+.r2 { background: var(--warn-bg); color: var(--warn); }
+.r3 { background: var(--surface2); color: var(--text3); }
+
+.score-bar-wrap { display: flex; align-items: center; gap: 8px; }
+.score-bg { flex: 1; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.score-fill { height: 5px; border-radius: 3px; }
+.score-num { font-size: 12px; min-width: 32px; text-align: right; font-weight: 500; }
+
+.metric-card {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1rem;
+}
+.metric-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+.metric-value { font-size: 22px; font-weight: 600; color: var(--text); }
+.metric-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+.al-table { width: 100%; }
+.al-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+}
+.al-row:last-child { border-bottom: none; }
+.al-key { color: var(--text2); }
+.al-val { font-weight: 600; color: var(--text); }
+.al-val.danger { color: var(--danger); }
+
+.formula-box {
+  background: var(--surface2); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: 12px 16px; font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  color: var(--text2); line-height: 1.9; margin-bottom: 1rem;
+}
+
+.site-footer {
+  background: var(--surface); border-top: 1px solid var(--border);
+  padding: 1.5rem 2rem; text-align: center;
+  font-size: 12px; color: var(--text3); margin-top: 2rem;
+}
+.site-footer a { color: var(--text3); }
+.site-footer a:hover { color: var(--accent); }
+
+.chart-wrap { position: relative; width: 100%; height: 240px; }
+
+@media (max-width: 700px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .prod-header, .prod-row { grid-template-columns: 1fr 1fr; }
+  .prod-header span:not(:first-child):not(:last-child) { display: none; }
+  .site-header { padding: 0 1rem; }
+  .header-nav { display: none; }
+  .page { padding: 1.25rem 1rem 3rem; }
+}
+
+@media print {
+  .site-header, .tabs, .btn-calc, .btn-add { display: none !important; }
+  .card { box-shadow: none; border: 1px solid #ccc; }
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a href="https://sterileinsight.blogspot.com" class="logo" target="_blank" rel="noopener">
+    <span class="logo-badge">CV</span>
+    CleanVal Pro
+  </a>
+  <nav class="header-nav">
+    <a href="https://sterileinsight.blogspot.com" target="_blank" rel="noopener">Sterile Insight</a>
+    <a href="https://banikudoy77.github.io/cleanval-pro/" target="_blank" rel="noopener">All tools</a>
+    <a href="#" onclick="window.print()">Print / export</a>
+  </nav>
+</header>
+
+<main class="page">
+
+  <div class="page-hero">
+    <h1>Worst Product Selection</h1>
+    <p>Identify the worst-case product on shared equipment for cleaning validation using a multi-criteria toxicological scoring approach, then calculate MACO and swab/rinse acceptance limits.</p>
+    <div class="reg-pills">
+      <span class="reg-pill">EMA Cleaning Validation 2014</span>
+      <span class="reg-pill">ICH Q3C / Q3D</span>
+      <span class="reg-pill">FDA Process Validation 2011</span>
+      <span class="reg-pill">ASTM E3106</span>
+      <span class="reg-pill">PIC/S PI 006-3</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('input')">① Product input</button>
+    <button class="tab-btn" id="tabBtnResults" onclick="showTab('results')" disabled>② Scoring results</button>
+    <button class="tab-btn" id="tabBtnLimits" onclick="showTab('limits')" disabled>③ Acceptance limits</button>
+  </div>
+
+  <!-- TAB 1: INPUT -->
+  <div id="paneInput">
+    <div class="card">
+      <div class="card-title">Equipment &amp; next product parameters</div>
+      <div class="grid-3">
+        <div class="field">
+          <label for="surfaceArea">Equipment surface area (cm²)</label>
+          <input type="number" id="surfaceArea" value="5000" min="1" step="1">
+        </div>
+        <div class="field">
+          <label for="minBatch">Min. batch size — next product (g)</label>
+          <input type="number" id="minBatch" value="100000" min="1">
+        </div>
+        <div class="field">
+          <label for="maxDailyDose">Max. daily dose — next product (g/day)</label>
+          <input type="number" id="maxDailyDose" value="10" min="0.001" step="any">
+        </div>
+      </div>
+      <p class="tip">These parameters feed the MACO formula: MACO = (PDE<sub>worst</sub> × MBS<sub>next</sub>) / (MDD<sub>next</sub> × 10<sup>6</sup>)</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Products manufactured on shared equipment</div>
+      <div class="prod-header">
+        <span>Product name</span>
+        <span>PDE / ADE (µg/day)</span>
+        <span>Solubility (mg/mL)</span>
+        <span>Batch size (g)</span>
+        <span>Batches / year</span>
+        <span></span>
+      </div>
+      <div id="productList"></div>
+      <button class="btn-add" onclick="addProduct()">＋ &nbsp;Add product</button>
+      <div class="note">
+        <strong>PDE / ADE</strong> — Permitted/Acceptable Daily Exposure from toxicological evaluation (EMA HBEL guidance). Lower PDE = more potent = higher cleaning risk.
+        <br><strong>Solubility</strong> — Lower aqueous solubility = harder residue to remove = higher worst-case risk.
+        <br><strong>Batch size &amp; frequency</strong> — Larger, more frequent batches increase cumulative contamination risk.
+      </div>
+    </div>
+
+    <div style="margin-bottom:1rem">
+      <button class="btn-calc" onclick="calculate()">
+        ⚗ &nbsp; Calculate worst product &amp; acceptance limits
+      </button>
+    </div>
+  </div>
+
+  <!-- TAB 2: RESULTS -->
+  <div id="paneResults" style="display:none">
+    <div id="worstBanner"></div>
+    <div class="card">
+      <div class="card-title">Composite score — all products ranked</div>
+      <div style="overflow-x:auto">
+        <table class="rank-table" id="rankTable"></table>
+      </div>
+      <p class="tip">Composite worst-case score = Toxicity 40% + Solubility 30% + Batch size 15% + Manufacturing frequency 15%. Each parameter is normalized 0–1 before weighting. Highest composite score = cleaning worst case.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Score distribution</div>
+      <div class="chart-wrap">
+        <canvas id="scoreChart" role="img" aria-label="Bar chart showing composite worst-case scores for all products"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Individual parameter contributions</div>
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="radarChart" role="img" aria-label="Stacked bar chart showing parameter-level contributions to each product score"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: LIMITS -->
+  <div id="paneLimits" style="display:none">
+    <div id="limitsContent"></div>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <p>CleanVal Pro &nbsp;·&nbsp; <a href="https://sterileinsight.blogspot.com" target="_blank" rel="noopener">Sterile Insight</a> &nbsp;·&nbsp; Built for pharmaceutical GMP professionals &nbsp;·&nbsp; Not a substitute for validated site-specific calculations</p>
+  <p style="margin-top:4px">© Sterile Insight. For educational and GMP training use. Verify all outputs against your site SOPs and regulatory guidance.</p>
+</footer>
+
+<script>
+'use strict';
+
+let products = [];
+let scoreChartInst = null;
+let radarChartInst = null;
+
+const defaultProds = [
+  {name:'Product A', pde:5000, sol:5,   batch:200000, batches:12},
+  {name:'Product B', pde:200,  sol:0.5, batch:50000,  batches:20},
+  {name:'Product C', pde:1500, sol:15,  batch:300000, batches:8},
+];
+defaultProds.forEach(p => products.push({...p}));
+
+function renderProductList() {
+  const el = document.getElementById('productList');
+  el.innerHTML = '';
+  products.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'prod-row';
+    row.innerHTML = `
+      <div><input type="text" value="${p.name}" placeholder="Product name" onchange="products[${i}].name=this.value"></div>
+      <div><input type="number" value="${p.pde}" min="0.001" step="any" placeholder="µg/day" onchange="products[${i}].pde=parseFloat(this.value)||0"></div>
+      <div><input type="number" value="${p.sol}" min="0.0001" step="any" placeholder="mg/mL" onchange="products[${i}].sol=parseFloat(this.value)||0"></div>
+      <div><input type="number" value="${p.batch}" min="1" step="any" placeholder="grams" onchange="products[${i}].batch=parseFloat(this.value)||0"></div>
+      <div><input type="number" value="${p.batches}" min="1" step="any" placeholder="batches/yr" onchange="products[${i}].batches=parseFloat(this.value)||0"></div>
+      <div><button class="btn-remove" onclick="removeProduct(${i})" title="Remove">×</button></div>
+    `;
+    el.appendChild(row);
+  });
+}
+
+function addProduct() {
+  const letter = String.fromCharCode(65 + products.length);
+  products.push({name:`Product ${letter}`, pde:1000, sol:10, batch:100000, batches:10});
+  renderProductList();
+}
+
+function removeProduct(i) {
+  if (products.length <= 1) { alert('At least one product is required.'); return; }
+  products.splice(i, 1);
+  renderProductList();
+}
+
+function normalize(arr) {
+  const mn = Math.min(...arr), mx = Math.max(...arr);
+  if (mx === mn) return arr.map(() => 0.5);
+  return arr.map(v => (v - mn) / (mx - mn));
+}
+
+function calculate() {
+  const surfArea     = parseFloat(document.getElementById('surfaceArea').value)    || 5000;
+  const minBatch     = parseFloat(document.getElementById('minBatch').value)        || 100000;
+  const maxDailyDose = parseFloat(document.getElementById('maxDailyDose').value)   || 10;
+
+  const tox_norm   = normalize(products.map(p => 1 / p.pde));
+  const sol_norm   = normalize(products.map(p => 1 / p.sol));
+  const batch_norm = normalize(products.map(p => p.batch));
+  const freq_norm  = normalize(products.map(p => p.batches));
+
+  const W = { tox: 0.40, sol: 0.30, batch: 0.15, freq: 0.15 };
+
+  const scored = products.map((p, i) => ({
+    ...p,
+    score:   W.tox*tox_norm[i] + W.sol*sol_norm[i] + W.batch*batch_norm[i] + W.freq*freq_norm[i],
+    tox_s:   W.tox   * tox_norm[i],
+    sol_s:   W.sol   * sol_norm[i],
+    batch_s: W.batch * batch_norm[i],
+    freq_s:  W.freq  * freq_norm[i],
+  }));
+
+  const ranked = [...scored].sort((a, b) => b.score - a.score);
+  const worst  = ranked[0];
+
+  const maco_g    = (worst.pde * minBatch) / (maxDailyDose * 1e6);
+  const maco_mg   = maco_g * 1000;
+  const maco_ug   = maco_g * 1e6;
+  const swabAL    = maco_ug / (surfArea * 0.01);
+  const rinseAL   = maco_ug / (surfArea * 0.1);
+
+  document.getElementById('tabBtnResults').disabled = false;
+  document.getElementById('tabBtnLimits').disabled  = false;
+
+  renderResults(ranked, worst);
+  renderLimits(worst, maco_g, maco_mg, maco_ug, swabAL, rinseAL, surfArea, minBatch, maxDailyDose);
+  showTab('results');
+}
+
+function renderResults(ranked, worst) {
+  document.getElementById('worstBanner').innerHTML = `
+  <div class="worst-banner">
+    <span class="worst-icon">⚠</span>
+    <div class="worst-info">
+      <h3>Worst-case product: ${worst.name}</h3>
+      <p>PDE: ${worst.pde.toLocaleString()} µg/day &nbsp;|&nbsp; Solubility: ${worst.sol} mg/mL &nbsp;|&nbsp; Batch: ${(worst.batch/1000).toFixed(1)} kg &nbsp;|&nbsp; ${worst.batches} batches/yr</p>
+    </div>
+    <span class="worst-score-badge">Score: ${(worst.score*100).toFixed(1)} / 100</span>
+  </div>`;
+
+  const tbl = document.getElementById('rankTable');
+  tbl.innerHTML = `<thead><tr>
+    <th>Rank</th><th>Product</th><th>PDE (µg/day)</th><th>Solubility (mg/mL)</th>
+    <th>Batch (kg)</th><th>Batches/yr</th><th>Composite score</th>
+  </tr></thead><tbody id="rankBody"></tbody>`;
+
+  const body = document.getElementById('rankBody');
+  const maxS = ranked[0].score;
+  ranked.forEach((p, i) => {
+    const tr  = document.createElement('tr');
+    if (i === 0) tr.className = 'worst';
+    const pct = (p.score / maxS * 100).toFixed(0);
+    const bc  = i === 0 ? 'r1' : i === 1 ? 'r2' : 'r3';
+    const fc  = i === 0 ? '#c0392b' : i === 1 ? '#b45309' : '#888';
+    tr.innerHTML = `
+      <td><span class="rank-badge ${bc}">${i+1}</span></td>
+      <td style="font-weight:${i===0?600:400}">${p.name}</td>
+      <td>${p.pde.toLocaleString()}</td>
+      <td>${p.sol}</td>
+      <td>${(p.batch/1000).toFixed(1)}</td>
+      <td>${p.batches}</td>
+      <td>
+        <div class="score-bar-wrap">
+          <div class="score-bg"><div class="score-fill" style="width:${pct}%;background:${fc}"></div></div>
+          <span class="score-num" style="color:${fc}">${(p.score*100).toFixed(1)}</span>
+        </div>
+      </td>`;
+    body.appendChild(tr);
+  });
+
+  if (scoreChartInst) { scoreChartInst.destroy(); scoreChartInst = null; }
+  scoreChartInst = new Chart(document.getElementById('scoreChart'), {
+    type: 'bar',
+    data: {
+      labels: ranked.map(p => p.name),
+      datasets: [{ label: 'Composite score', data: ranked.map(p => parseFloat((p.score*100).toFixed(2))),
+        backgroundColor: ranked.map((_, i) => i===0?'#c0392b':i===1?'#b45309':'#888780'), borderRadius: 5 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { grid: { color: 'rgba(0,0,0,.06)' }, ticks: { font: { size: 11 } }, title: { display: true, text: 'Score (0–100)', font: { size: 11 } }, max: 100 },
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+      }
+    }
+  });
+
+  if (radarChartInst) { radarChartInst.destroy(); radarChartInst = null; }
+  radarChartInst = new Chart(document.getElementById('radarChart'), {
+    type: 'bar',
+    data: {
+      labels: ranked.map(p => p.name),
+      datasets: [
+        { label: 'Toxicity (40%)',        data: ranked.map(p => parseFloat((p.tox_s*100).toFixed(2))),   backgroundColor: '#1a56db', borderRadius: 3 },
+        { label: 'Solubility (30%)',       data: ranked.map(p => parseFloat((p.sol_s*100).toFixed(2))),   backgroundColor: '#0f6e56', borderRadius: 3 },
+        { label: 'Batch size (15%)',       data: ranked.map(p => parseFloat((p.batch_s*100).toFixed(2))), backgroundColor: '#b45309', borderRadius: 3 },
+        { label: 'Mfg. frequency (15%)',   data: ranked.map(p => parseFloat((p.freq_s*100).toFixed(2))),  backgroundColor: '#6b21a8', borderRadius: 3 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 12, padding: 14 } } },
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: { stacked: true, grid: { color: 'rgba(0,0,0,.06)' }, ticks: { font: { size: 11 } },
+             title: { display: true, text: 'Score contribution', font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+function renderLimits(worst, maco_g, maco_mg, maco_ug, swabAL, rinseAL, surfArea, minBatch, maxDailyDose) {
+  const crit1_g  = maco_g;
+  const crit2_g  = (minBatch * 10) / 1e6;
+  const crit3_g  = maxDailyDose * 0.001;
+  const final_g  = Math.min(crit1_g, crit2_g, crit3_g);
+  const final_ug = final_g * 1e6;
+  const final_mg = final_g * 1000;
+  const final_swab  = final_ug / (surfArea * 0.01);
+  const final_rinse = final_ug / (surfArea * 0.1);
+
+  function fmt(v) {
+    if (v >= 1)      return v.toFixed(3) + ' g';
+    if (v >= 0.001)  return (v * 1000).toFixed(3) + ' mg';
+    return (v * 1e6).toFixed(2) + ' µg';
+  }
+  const ctrl = crit1_g <= crit2_g && crit1_g <= crit3_g ? 'Toxicological (PDE)'
+             : crit2_g <= crit3_g ? '10 ppm' : '0.001 × MDD';
+
+  const flag = v => v === final_g ? '<span style="font-size:11px;color:#c0392b;margin-left:8px">◀ controlling</span>' : '';
+
+  document.getElementById('limitsContent').innerHTML = `
+  <div class="card">
+    <div class="card-title">Worst-case product — ${worst.name}</div>
+    <div class="grid-4">
+      <div class="metric-card">
+        <div class="metric-label">MACO (PDE-based)</div>
+        <div class="metric-value" style="font-size:18px">${maco_mg.toFixed(3)}</div>
+        <div class="metric-sub">mg total carryover</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Final MACO (most stringent)</div>
+        <div class="metric-value" style="font-size:18px;color:#c0392b">${final_mg.toFixed(3)}</div>
+        <div class="metric-sub">mg — controlled by ${ctrl}</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Swab acceptance limit</div>
+        <div class="metric-value" style="font-size:18px">${final_swab.toFixed(2)}</div>
+        <div class="metric-sub">µg/cm²</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Rinse acceptance limit</div>
+        <div class="metric-value" style="font-size:18px">${final_rinse.toFixed(2)}</div>
+        <div class="metric-sub">µg/mL</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">MACO calculation — PDE / HBEL approach</div>
+    <div class="formula-box">
+      MACO (g) = [ PDE_worst (µg/day) × MBS_next (g) ] / [ MDD_next (g/day) × 1,000,000 ]<br>
+      MACO (g) = [ ${worst.pde.toLocaleString()} × ${minBatch.toLocaleString()} ] / [ ${maxDailyDose} × 1,000,000 ]<br>
+      MACO (g) = ${maco_g.toExponential(3)} &nbsp;=&nbsp; <strong>${maco_mg.toFixed(4)} mg</strong>
+    </div>
+    <div class="al-table">
+      <div class="al-row"><span class="al-key">Worst-case product</span><span class="al-val">${worst.name}</span></div>
+      <div class="al-row"><span class="al-key">PDE / ADE</span><span class="al-val">${worst.pde.toLocaleString()} µg/day</span></div>
+      <div class="al-row"><span class="al-key">Next product min. batch size</span><span class="al-val">${(minBatch/1000).toLocaleString(undefined,{maximumFractionDigits:1})} kg</span></div>
+      <div class="al-row"><span class="al-key">Next product max. daily dose</span><span class="al-val">${maxDailyDose} g/day</span></div>
+      <div class="al-row"><span class="al-key">MACO (PDE-based)</span><span class="al-val">${maco_mg.toFixed(4)} mg</span></div>
+      <div class="al-row"><span class="al-key">Equipment surface area</span><span class="al-val">${surfArea.toLocaleString()} cm²</span></div>
+      <div class="al-row"><span class="al-key">Swab AL (1% SA swabbed per location)</span><span class="al-val">${(maco_ug/(surfArea*0.01)).toFixed(2)} µg/cm²</span></div>
+      <div class="al-row"><span class="al-key">Rinse AL (0.1 mL/cm² rinse volume)</span><span class="al-val">${(maco_ug/(surfArea*0.1)).toFixed(2)} µg/mL</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Three-criteria regulatory check</div>
+    <div class="al-table">
+      <div class="al-row">
+        <span class="al-key">① Toxicological — PDE/HBEL (EMA 2014)</span>
+        <span class="al-val">${fmt(crit1_g)} ${flag(crit1_g)}</span>
+      </div>
+      <div class="al-row">
+        <span class="al-key">② 10 ppm — in next product batch</span>
+        <span class="al-val">${fmt(crit2_g)} ${flag(crit2_g)}</span>
+      </div>
+      <div class="al-row">
+        <span class="al-key">③ 0.001 × max daily dose (next product)</span>
+        <span class="al-val">${fmt(crit3_g)} ${flag(crit3_g)}</span>
+      </div>
+      <div class="al-row" style="font-weight:600">
+        <span class="al-key" style="font-weight:600">Final acceptance limit (most stringent)</span>
+        <span class="al-val danger">${fmt(final_g)}</span>
+      </div>
+      <div class="al-row">
+        <span class="al-key">Final swab AL</span>
+        <span class="al-val danger">${final_swab.toFixed(2)} µg/cm²</span>
+      </div>
+      <div class="al-row">
+        <span class="al-key">Final rinse water AL</span>
+        <span class="al-val danger">${final_rinse.toFixed(2)} µg/mL</span>
+      </div>
+    </div>
+    <p class="tip" style="margin-top:10px">Per EMA Guideline on Setting Health-Based Exposure Limits (2014) and FDA Process Validation Guidance (2011), the most stringent of the three criteria governs. Visual cleanliness criterion always applies independently.</p>
+    <div class="note" style="margin-top:10px">
+      <strong>Note:</strong> Swab recovery factor and analytical method LOQ must be verified against these limits during cleaning validation protocol development. Confirm all limits with your site toxicologist and QA before formal protocol approval.
+    </div>
+  </div>`;
+}
+
+function showTab(tab) {
+  document.getElementById('paneInput').style.display   = tab === 'input'   ? 'block' : 'none';
+  document.getElementById('paneResults').style.display = tab === 'results' ? 'block' : 'none';
+  document.getElementById('paneLimits').style.display  = tab === 'limits'  ? 'block' : 'none';
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', ['input','results','limits'][i] === tab);
+  });
+}
+
+renderProductList();
+</script>
+</body>
+</html>
